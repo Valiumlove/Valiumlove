@@ -1,0 +1,45 @@
+name: metrics
+
+on:
+  schedule: [{cron: "23 1 * * *"}]
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["scripts/metrics_gen.py", ".github/workflows/metrics.yml"]
+
+env:
+  IMAGE_BRANCH: ci-generated-metrics
+
+jobs:
+  metrics:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Checkout branch
+        run: git checkout --orphan $IMAGE_BRANCH
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Generate metrics image
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          METRICS_OUT: /tmp/github-metrics.svg
+        run: |
+          git checkout main -- scripts/metrics_gen.py
+          python scripts/metrics_gen.py
+      - name: Force push image
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git reset --hard
+          git clean -df
+          cp /tmp/github-metrics.svg ./
+          git add --all
+          git commit -m "Update metrics image"
+          git push --force --set-upstream origin $IMAGE_BRANCH
