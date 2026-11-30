@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-为 GitHub 个人主页生成 lowlighter/metrics 风格的数据面板 SVG。
+为 GitHub 个人主页生成 lowlighter/metrics 风格的数据面板 SVG（浅色 + 深色两套）。
 
 设计约束（为什么不用官方 metrics）：
 - 官方 lowlighter/metrics 需要个人访问令牌（PAT）才能读取账号级数据；
 - 本脚本只使用公开接口（GitHub REST/Search + 公开的贡献日历接口），
   在 GitHub Actions 里用内置 GITHUB_TOKEN 即可运行，不需要任何个人令牌/密钥。
 
-输出：github-metrics.svg（由工作流推送到 ci-generated-metrics 分支）。
+输出：github-metrics.svg 与 github-metrics-dark.svg
+（由工作流推送到 ci-generated-metrics 分支；README 用 <picture> 按系统主题自动切换）。
 """
 import base64
 import json
@@ -180,11 +181,19 @@ def collect():
 
 
 # ---------------------------------------------------------------- SVG 绘制
-BLUE = "#0969da"
-DARK = "#1f2328"
-GRAY = "#59636e"
-FAINT = "#d1d9e0"
-GREENS = ["#ebedf0", "#9be9a8", "#40c463", "#30a14e", "#216e39"]
+THEMES = {
+    "light": {
+        "bg": "#ffffff", "border": "#d1d9e0", "blue": "#0969da",
+        "dark": "#1f2328", "gray": "#59636e",
+        "greens": ["#ebedf0", "#9be9a8", "#40c463", "#30a14e", "#216e39"],
+    },
+    "dark": {  # GitHub 深色配色
+        "bg": "#0d1117", "border": "#30363d", "blue": "#4493f8",
+        "dark": "#e6edf3", "gray": "#9198a1",
+        "greens": ["#161b22", "#0e4429", "#006d32", "#26a641", "#39d353"],
+    },
+}
+C = THEMES["light"]
 LANG_COLORS = {
     "JavaScript": "#f1e05a", "TypeScript": "#3178c6", "HTML": "#e34c26",
     "CSS": "#663399", "Python": "#3572A5", "Shell": "#89e051", "Vue": "#41b883",
@@ -199,8 +208,10 @@ def esc(s):
     return str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
-def icon(kind, x, y, color=GRAY):
+def icon(kind, x, y, color=None):
     """16x16 描边小图标（简化线条版）。"""
+    if color is None:
+        color = C["gray"]
     p = {
         "clock": '<circle cx="8" cy="8" r="6.2"/><path d="M8 5v3.2l2.2 1.6"/>',
         "people": '<circle cx="5.8" cy="5.6" r="2.4"/><path d="M1.6 13.6c.6-2.3 2.2-3.4 4.2-3.4s3.6 1.1 4.2 3.4"/><circle cx="11.4" cy="6.2" r="1.9"/><path d="M11 10.3c1.9.1 3 1.2 3.5 3.3"/>',
@@ -228,18 +239,20 @@ def icon(kind, x, y, color=GRAY):
             f'stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" color="{color}">{p}</g>')
 
 
-def text(x, y, s, size=13.5, fill=DARK, weight="normal", anchor="start", spacing=None):
+def text(x, y, s, size=13.5, fill=None, weight="normal", anchor="start", spacing=None):
+    if fill is None:
+        fill = C["dark"]
     sp = f' letter-spacing="{spacing}"' if spacing else ""
     return (f'<text x="{x}" y="{y}" font-family="{FONT}" font-size="{size}" '
             f'fill="{fill}" font-weight="{weight}" text-anchor="{anchor}"{sp}>{esc(s)}</text>')
 
 
 def stat_row(x, y, ic, label):
-    return icon(ic, x, y - 12) + text(x + 24, y, label, 13.5, DARK)
+    return icon(ic, x, y - 12) + text(x + 24, y, label, 13.5, C["dark"])
 
 
 def section_title(x, y, ic, title):
-    return icon(ic, x, y - 13, BLUE) + text(x + 24, y, title, 15.5, BLUE, "600")
+    return icon(ic, x, y - 13, C["blue"]) + text(x + 24, y, title, 15.5, C["blue"], "600")
 
 
 def shade(hex_color, f):
@@ -249,23 +262,26 @@ def shade(hex_color, f):
     return f"#{r:02x}{g:02x}{b:02x}"
 
 
-def render(d):
+def render(d, theme="light"):
+    global C
+    C = THEMES[theme]
+    GREENS = C["greens"]
     W = 880
     PAD = 30
     RX = 452  # 右列 x
     out = []
-    out.append(f'<rect x="0.5" y="0.5" width="{W - 1}" height="__H__" rx="10" fill="#ffffff" stroke="{FAINT}"/>')
+    out.append(f'<rect x="0.5" y="0.5" width="{W - 1}" height="__H__" rx="10" fill="{C["bg"]}" stroke="{C["border"]}"/>')
 
     # ---------- 头部 ----------
     y = 26
     if d["avatar_uri"]:
         out.append(f'<defs><clipPath id="av"><rect x="{PAD}" y="{y}" width="62" height="62" rx="31"/></clipPath></defs>')
         out.append(f'<image href="{d["avatar_uri"]}" x="{PAD}" y="{y}" width="62" height="62" clip-path="url(#av)"/>')
-    out.append(text(PAD + 80, y + 24, d["name"], 21, BLUE, "700"))
+    out.append(text(PAD + 80, y + 24, d["name"], 21, C["blue"], "700"))
     out.append(icon("clock", PAD + 80, y + 34))
-    out.append(text(PAD + 104, y + 47, f"Joined GitHub {d['joined_years']} years ago", 13, GRAY))
+    out.append(text(PAD + 104, y + 47, f"Joined GitHub {d['joined_years']} years ago", 13, C["gray"]))
     out.append(icon("people", PAD + 80, y + 56))
-    out.append(text(PAD + 104, y + 69, f"Followed by {d['followers']} users", 13, GRAY))
+    out.append(text(PAD + 104, y + 69, f"Followed by {d['followers']} users", 13, C["gray"]))
 
     # 头部右上：最近 15 周迷你贡献格
     days = d["days"]
@@ -282,10 +298,10 @@ def render(d):
                 lv = grid.get(dt, 0)
                 out.append(f'<rect x="{sx + w * 11}" y="{y + wd * 11}" width="8.6" height="8.6" rx="1.6" fill="{GREENS[lv]}"/>')
         out.append(icon("share", W - PAD - 219, y + 84))
-        out.append(text(W - PAD, y + 97, f"Contributed to {d['contributed_to']} repositories", 13, GRAY, anchor="end"))
+        out.append(text(W - PAD, y + 97, f"Contributed to {d['contributed_to']} repositories", 13, C["gray"], anchor="end"))
 
     y += 118
-    out.append(f'<line x1="{PAD}" y1="{y}" x2="{W - PAD}" y2="{y}" stroke="{FAINT}"/>')
+    out.append(f'<line x1="{PAD}" y1="{y}" x2="{W - PAD}" y2="{y}" stroke="{C["border"]}"/>')
     y += 34
 
     # ---------- 活动 / 社区 ----------
@@ -345,7 +361,7 @@ def render(d):
     # ---------- 语言 ----------
     if d["languages"]:
         out.append(section_title(PAD, y, "code", f"{d['lang_count']} Languages"))
-        out.append(text(W / 2, y + 22, "Most used languages", 13, BLUE, anchor="middle"))
+        out.append(text(W / 2, y + 22, "Most used languages", 13, C["blue"], anchor="middle"))
         bx, bw, by = PAD, W - 2 * PAD, y + 34
         x = bx
         top_langs = d["languages"][:8]
@@ -362,7 +378,7 @@ def render(d):
             cy = ly + (i // 4) * 22
             col = LANG_COLORS.get(lg["name"], "#8b949e")
             out.append(f'<circle cx="{cx + 5}" cy="{cy - 4}" r="4.6" fill="{col}"/>')
-            out.append(text(cx + 16, cy, lg["name"], 12.5, GRAY))
+            out.append(text(cx + 16, cy, lg["name"], 12.5, C["gray"]))
         y = ly + ((len(top_langs) + 3) // 4) * 22 + 12
 
     # ---------- 贡献日历（等距 3D） ----------
@@ -399,16 +415,16 @@ def render(d):
         # 右侧统计
         sx = W - PAD - 238
         sy = chart_y + 8
-        out.append(icon("grid", sx, sy - 12, BLUE))
-        out.append(text(sx + 24, sy, "Commits streaks", 14.5, BLUE, "600"))
+        out.append(icon("grid", sx, sy - 12, C["blue"]))
+        out.append(text(sx + 24, sy, "Commits streaks", 14.5, C["blue"], "600"))
         out.append(icon("flame", sx, sy + 14))
-        out.append(text(sx + 24, sy + 27, f"Current streak {d['streak_cur']} day" + ("s" if d['streak_cur'] != 1 else ""), 13.5, DARK))
+        out.append(text(sx + 24, sy + 27, f"Current streak {d['streak_cur']} day" + ("s" if d['streak_cur'] != 1 else ""), 13.5, C["dark"]))
         out.append(icon("star", sx, sy + 40))
-        out.append(text(sx + 24, sy + 53, f"Best streak {d['streak_best']} days", 13.5, DARK))
+        out.append(text(sx + 24, sy + 53, f"Best streak {d['streak_best']} days", 13.5, C["dark"]))
         out.append(icon("commit", sx, sy + 72))
-        out.append(text(sx + 24, sy + 85, "Commits per day", 14.5, BLUE, "600"))
-        out.append(text(sx + 24, sy + 110, f"Highest in a day at {d['day_max']}", 13.5, DARK))
-        out.append(text(sx + 24, sy + 135, f"Average per day at ~{d['day_avg']:.2f}", 13.5, DARK))
+        out.append(text(sx + 24, sy + 85, "Commits per day", 14.5, C["blue"], "600"))
+        out.append(text(sx + 24, sy + 110, f"Highest in a day at {d['day_max']}", 13.5, C["dark"]))
+        out.append(text(sx + 24, sy + 135, f"Average per day at ~{d['day_avg']:.2f}", 13.5, C["dark"]))
         y = max(chart_bottom, sy + 150)
     else:
         y = chart_y + 30
@@ -421,10 +437,12 @@ def render(d):
 
 def main():
     data = collect()
-    svg = render(data)
     with open(OUT, "w", encoding="utf-8") as f:
-        f.write(svg)
-    print(f"wrote {OUT}: {len(svg)} bytes; total_contrib={data['total_contrib']}")
+        f.write(render(data, "light"))
+    dark_out = OUT[:-4] + "-dark.svg" if OUT.endswith(".svg") else OUT + "-dark.svg"
+    with open(dark_out, "w", encoding="utf-8") as f:
+        f.write(render(data, "dark"))
+    print(f"wrote {OUT} and {dark_out}; total_contrib={data['total_contrib']}")
 
 
 if __name__ == "__main__":
