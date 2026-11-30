@@ -57,9 +57,9 @@
 ## > METRICS
 
 <div align="center">
-
-[![Metrics](https://raw.githubusercontent.com/Valiumlove/Valiumlove/refs/heads/ci-generated-metrics/github-metrics.svg)](https://github.com/Valiumlove)
-
+  <img src="https://ghchart.rshah.org/00D9FF/Valiumlove" alt="Contribution Calendar" />
+  <br/>
+  <img src="https://streak-stats.demolab.com?user=Valiumlove&theme=tokyonight&hide_border=true" alt="GitHub Streak" />
 </div>
 
 ---
