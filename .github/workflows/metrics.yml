@@ -39,7 +39,7 @@ jobs:
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
           git reset --hard
           git clean -df
-          cp /tmp/github-metrics.svg ./
+          cp /tmp/github-metrics.svg /tmp/github-metrics-dark.svg ./
           git add --all
           git commit -m "Update metrics image"
           git push --force --set-upstream origin $IMAGE_BRANCH
