@@ -54,6 +54,16 @@
 
 ---
 
+## > METRICS
+
+<div align="center">
+
+[![Metrics](https://raw.githubusercontent.com/Valiumlove/Valiumlove/refs/heads/ci-generated-metrics/github-metrics.svg)](https://github.com/Valiumlove)
+
+</div>
+
+---
+
 <div align="center">
   <sub>STAY CURIOUS · BUILD USEFUL THINGS · REPEAT</sub>
 </div>
