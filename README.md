@@ -12,4 +12,10 @@
 
 ---
 
-[![Metrics](https://raw.githubusercontent.com/Valiumlove/Valiumlove/refs/heads/ci-generated-metrics/github-metrics.svg)](https://github.com/Valiumlove)
+<a href="https://github.com/Valiumlove">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Valiumlove/Valiumlove/refs/heads/ci-generated-metrics/github-metrics-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Valiumlove/Valiumlove/refs/heads/ci-generated-metrics/github-metrics.svg" />
+  <img alt="Metrics" src="https://raw.githubusercontent.com/Valiumlove/Valiumlove/refs/heads/ci-generated-metrics/github-metrics.svg" />
+</picture>
+</a>
